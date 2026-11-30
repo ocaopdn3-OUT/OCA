@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3d1552">
+<title>ลงข้อมูล OCA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --plum:#3d1552; --plum-2:#5b2179; --gold:#c9a227; --gold-soft:#f2d98e;
+    --ground:#f3eff6; --card:#ffffff; --ink:#1f1a24; --ink-2:#55505b; --ink-3:#6b6571;
+    --line:#e3dbe9; --line-2:#c8bfd0; --danger:#c62828; --ok:#1b7f3a;
+    --tl:#c62828; --tr:#2a78d6;
+  }
+  *{ box-sizing:border-box; }
+  html, body{ margin:0; background:var(--ground); color:var(--ink); }
+  body{ font-family:'Noto Sans Thai', system-ui, sans-serif; font-size:15px; line-height:1.5; -webkit-text-size-adjust:100%; }
+  button, input, select, textarea{ font:inherit; color:inherit; }
+  button{ cursor:pointer; }
+  :focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+
+  .top{ background:var(--plum); color:#fff; border-bottom:4px solid var(--gold); }
+  .top-in{ max-width:760px; margin:0 auto; padding:18px 16px 16px; }
+  .top h1{ margin:0; font-size:22px; line-height:1.35; font-weight:700; }
+  .top p{ margin:2px 0 0; font-size:13.5px; color:#e9dff0; }
+
+  .steps{ max-width:760px; margin:0 auto; padding:12px 16px 0; display:flex; gap:6px; list-style:none; }
+  .steps li{ flex:1; font-size:12.5px; color:var(--ink-3); padding-top:6px; border-top:3px solid var(--line-2); }
+  .steps li[aria-current="step"]{ color:var(--plum); font-weight:700; border-color:var(--plum); }
+  .steps li.done{ color:var(--ink-2); border-color:var(--plum-2); }
+
+  main{ max-width:760px; margin:0 auto; padding:12px 16px 40px; }
+  .view[hidden]{ display:none; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; }
+  .lead{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:4px 0 12px; }
+  .lead h2{ margin:0; font-size:18px; }
+  .lead p{ margin:0; color:var(--ink-2); font-size:13.5px; }
+  .link-btn{ background:none; border:none; color:var(--plum); font-weight:600; padding:8px 4px; min-height:44px; display:inline-flex; align-items:center; gap:6px; }
+  .link-btn:hover{ text-decoration:underline; }
+
+  /* step 1: work centers */
+  .wc-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px; }
+  .wc{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left;
+    background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 14px; min-height:64px;
+  }
+  .wc:hover{ border-color:var(--plum-2); background:#fbf8fd; }
+  .wc b{ font-size:16px; font-weight:600; }
+  .wc .n{ flex:none; min-width:44px; text-align:center; padding:4px 10px; border-radius:999px; background:var(--plum); color:#fff; font-weight:700; font-size:14px; font-variant-numeric:tabular-nums; }
+  .wc .n small{ display:block; font-size:10.5px; font-weight:500; line-height:1.1; color:#e9dff0; }
+  .muted-note{ color:var(--ink-3); font-size:13px; margin-top:12px; }
+
+  /* step 2: breakers */
+  .search{ width:100%; min-height:46px; border:1px solid var(--line-2); border-radius:10px; padding:10px 12px; background:#fff; margin-bottom:12px; }
+  .ev{
+    width:100%; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:14px 14px 14px 16px; margin-bottom:10px; display:grid; grid-template-columns:1fr auto; gap:4px 12px; align-items:center;
+  }
+  .ev:hover{ border-color:var(--plum-2); background:#fbf8fd; }
+  .ev .code{ font-size:20px; font-weight:700; letter-spacing:.2px; font-variant-numeric:tabular-nums; }
+  .ev .when{ color:var(--ink-2); font-size:14px; }
+  .ev .meta{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px 12px; font-size:13px; color:var(--ink-2); }
+  .ev .cause{ grid-column:1 / -1; font-size:13.5px; color:var(--ink); }
+  .ev .go{ grid-row:1 / span 2; grid-column:2; align-self:center; background:var(--plum); color:#fff; border-radius:8px; padding:9px 14px; font-weight:600; font-size:14px; white-space:nowrap; }
+  .pill{ display:inline-block; padding:0 8px; border-radius:999px; font-weight:600; font-size:12.5px; }
+  .pill.tl{ background:rgba(198,40,40,.1); color:var(--tl); }
+  .pill.tr{ background:rgba(42,120,214,.1); color:var(--tr); }
+  .empty{ text-align:center; color:var(--ink-2); padding:28px 16px; }
+
+  /* step 3: form */
+  .summary{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px 16px; }
+  .summary span{ display:block; font-size:12.5px; color:var(--ink-3); }
+  .summary b{ font-size:16px; }
+  .summary .wide{ grid-column:1 / -1; }
+  .summary .wide b{ font-weight:500; font-size:14px; }
+  .q{ display:block; font-size:16px; font-weight:600; margin:0 0 10px; }
+  .q .star{ color:var(--danger); margin-left:3px; }
+  .hint{ font-size:13px; color:var(--ink-3); margin:-4px 0 10px; }
+  .field{ width:100%; border:none; border-bottom:1px solid var(--line-2); padding:8px 2px; background:transparent; font-size:16px; border-radius:0; }
+  .field:focus{ outline:none; border-bottom:2px solid var(--plum); padding-bottom:7px; }
+  textarea.field{ resize:vertical; min-height:76px; }
+  select.field{ border:1px solid var(--line-2); border-radius:8px; padding:10px; background:#fff; max-width:380px; }
+  select.field:focus{ outline:2px solid var(--plum); padding-bottom:10px; border:1px solid var(--line-2); }
+  .radio{ display:flex; align-items:center; gap:12px; min-height:46px; font-size:16px; cursor:pointer; }
+  .radio input{ width:22px; height:22px; accent-color:var(--plum); margin:0; }
+  .remember{ display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--ink-2); margin-top:12px; cursor:pointer; }
+  .remember input{ width:18px; height:18px; accent-color:var(--plum); }
+  .card.invalid{ border-color:var(--danger); box-shadow:inset 4px 0 0 var(--danger); }
+  .err{ display:none; color:var(--danger); font-size:13px; margin-top:8px; }
+  .card.invalid .err{ display:block; }
+  .upload{ position:relative; display:inline-flex; align-items:center; gap:8px; min-height:46px; padding:0 16px; border:1px solid var(--line-2); border-radius:8px; color:var(--plum); font-weight:600; background:#fff; cursor:pointer; }
+  .upload:focus-within{ outline:3px solid var(--gold); outline-offset:2px; }
+  .upload input{ position:absolute; inset:0; opacity:0; width:100%; cursor:pointer; }
+  .thumbs{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  .thumb{ position:relative; width:96px; height:96px; border-radius:8px; overflow:hidden; border:1px solid var(--line); }
+  .thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb button{ position:absolute; top:4px; right:4px; width:30px; height:30px; border-radius:999px; border:none; background:rgba(0,0,0,.6); color:#fff; font-size:17px; line-height:1; }
+  .actions{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:4px; }
+  .primary{ min-height:48px; padding:0 28px; border:none; border-radius:8px; background:var(--plum); color:#fff; font-weight:600; font-size:16px; }
+  .primary:hover{ background:var(--plum-2); }
+  .primary:disabled{ background:#a99bb3; cursor:wait; }
+  .status{ margin-top:10px; font-size:14px; }
+  .status.err-text{ color:var(--danger); }
+  .done{ text-align:center; padding:28px 16px; }
+  .done .tick{ width:56px; height:56px; border-radius:999px; background:#e6f4ea; color:var(--ok); display:inline-flex; align-items:center; justify-content:center; margin-bottom:8px; }
+  .done h2{ margin:0 0 6px; }
+  .done p{ margin:0 0 18px; color:var(--ink-2); }
+  .done .row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .secondary{ min-height:48px; padding:0 20px; border:1px solid var(--line-2); border-radius:8px; background:#fff; color:var(--plum); font-weight:600; }
+  .loading{ display:flex; align-items:center; gap:10px; color:var(--ink-2); padding:24px 4px; }
+  .spinner{ width:20px; height:20px; border-radius:999px; border:3px solid var(--line); border-top-color:var(--plum); animation:spin .8s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce){ .spinner{ animation:none; } }
+  .alert{ background:#fdecea; border:1px solid #f5c2c0; color:#7a1712; border-radius:10px; padding:12px 14px; }
+  .foot{ text-align:center; color:var(--ink-3); font-size:12.5px; margin-top:20px; }
+  @media (max-width: 480px){
+    .ev{ grid-template-columns:1fr; }
+    .ev .go{ grid-row:auto; grid-column:1 / -1; text-align:center; padding:11px; margin-top:8px; order:9; }
+    .wc-grid{ grid-template-columns:1fr; }
+  }
+
+  .top-in{ display:flex; align-items:center; gap:10px; }
+  .top-in .titles{ flex:1; min-width:0; }
+  .back{
+    flex:none; width:44px; height:44px; border-radius:999px; border:1px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.08); color:#fff; display:flex; align-items:center; justify-content:center;
+  }
+  .back:hover{ background:rgba(255,255,255,.18); }
+  .back[hidden]{ display:none; }
+  .home{
+    flex:none; color:#fff; text-decoration:none; font-size:13.5px; font-weight:600; padding:10px 12px;
+    border:1px solid rgba(255,255,255,.35); border-radius:999px; white-space:nowrap; min-height:44px; display:flex; align-items:center;
+  }
+  .home:hover{ background:rgba(255,255,255,.12); }
+
+  .datebar{ max-width:760px; margin:0 auto; padding:10px 16px 0; }
+  .datebar[hidden]{ display:none; }
+  .datebar .lbl{ font-size:13px; color:var(--ink-2); font-weight:600; margin-bottom:6px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chip{
+    min-height:40px; padding:0 14px; border-radius:999px; border:1px solid var(--line-2); background:#fff;
+    color:var(--ink); font-size:14px;
+  }
+  .chip[aria-pressed="true"]{ background:var(--plum); border-color:var(--plum); color:#fff; font-weight:600; }
+  .range{ display:grid; grid-template-columns:repeat(2, minmax(0, 220px)); gap:10px; margin-top:10px; }
+  .range[hidden]{ display:none; }
+  .range label{ display:block; font-size:13px; color:var(--ink-2); margin-bottom:3px; }
+  .range input{ width:100%; min-height:44px; border:1px solid var(--line-2); border-radius:8px; padding:6px 8px; background:#fff; }
+  .refreshing{ font-size:12.5px; color:var(--ink-3); }
+  @media (max-width: 480px){
+    .top-in .titles p{ display:none; }
+    .range{ grid-template-columns:1fr 1fr; }
+    .home span{ display:none; }
+    .home{ padding:10px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <button type="button" class="back" id="backTop" aria-label="ย้อนกลับ" hidden>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="titles">
+      <h1>ลงข้อมูล OCA</h1>
+      <p>บันทึกผลการตรวจหาสาเหตุของเบรกเกอร์ที่ทำงาน</p>
+    </div>
+    <a class="home" href="index.html" aria-label="ไปหน้ารายงานสรุปเหตุการณ์">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>
+      <span>&nbsp;หน้ารายงาน</span>
+    </a>
+  </div>
+</header>
+<ol class="steps" aria-label="ขั้นตอน">
+  <li id="st1" aria-current="step">1 จุดรวมงาน</li>
+  <li id="st2">2 เบรกเกอร์</li>
+  <li id="st3">3 ผล OCA</li>
+</ol>
+
+<div class="datebar" id="datebar">
+  <div class="lbl" id="dateLbl">ช่วงวันที่เกิดเหตุ</div>
+  <div class="chips" role="group" aria-labelledby="dateLbl">
+    <button type="button" class="chip" data-range="all" aria-pressed="true">ทั้งหมด</button>
+    <button type="button" class="chip" data-range="7" aria-pressed="false">7 วันล่าสุด</button>
+    <button type="button" class="chip" data-range="30" aria-pressed="false">30 วันล่าสุด</button>
+    <button type="button" class="chip" data-range="month" aria-pressed="false">เดือนนี้</button>
+    <button type="button" class="chip" data-range="custom" aria-pressed="false">เลือกวันที่</button>
+  </div>
+  <div class="range" id="range" hidden>
+    <div><label for="dFrom">จากวันที่</label><input type="date" id="dFrom"></div>
+    <div><label for="dTo">ถึงวันที่</label><input type="date" id="dTo"></div>
+  </div>
+</div>
+
+<main>
+  <section class="view" id="v1" aria-labelledby="h1t">
+    <div class="lead">
+      <div><h2 id="h1t">จุดรวมงานของคุณ</h2><p id="v1sub">กำลังโหลดรายการ…</p></div>
+      <button type="button" class="link-btn" id="reload1">โหลดรายการใหม่</button>
+    </div>
+    <div id="wcList"><div class="loading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดเหตุการณ์ที่ยังไม่ได้ดำเนินการ…</div></div>
+  </section>
+
+  <section class="view" id="v2" aria-labelledby="h2t" hidden>
+    <button type="button" class="link-btn" id="back1">‹ เปลี่ยนจุดรวมงาน</button>
+    <div class="lead">
+      <div><h2 id="h2t"></h2><p id="v2sub"></p></div>
+    </div>
+    <label for="q" class="hint" style="display:block;margin:0 0 6px;">ค้นหารหัสเบรกเกอร์</label>
+    <input type="search" id="q" class="search" placeholder="เช่น LBA07" autocomplete="off" inputmode="search">
+    <div id="evList"></div>
+  </section>
+  <!-- step 3 -->
+  <section class="view" id="v3" aria-labelledby="h3t" hidden>
+    <button type="button" class="link-btn" id="back2">‹ กลับไปเลือกเบรกเกอร์</button>
+    <form id="f" novalidate>
+      <div class="card">
+        <h2 id="h3t" style="margin:0 0 12px;font-size:18px;"></h2>
+        <div class="summary" id="sum"></div>
+      </div>
+
+      <div class="card" data-q="name">
+        <label class="q" for="name">ชื่อ-นามสกุล<span class="star" aria-hidden="true">*</span></label>
+        <input class="field" id="name" type="text" autocomplete="name" placeholder="คำตอบของคุณ" required>
+        <div class="err">กรุณากรอกชื่อ-นามสกุล</div>
+      </div>
+
+      <div class="card" data-q="empId">
+        <label class="q" for="empId">รหัสประจำตัว<span class="star" aria-hidden="true">*</span></label>
+        <input class="field" id="empId" type="tel" inputmode="numeric" autocomplete="off" placeholder="คำตอบของคุณ" required>
+        <div class="err">กรุณากรอกรหัสประจำตัวเป็นตัวเลข 5–8 หลัก</div>
+        <label class="remember"><input type="checkbox" id="remember" checked> จำชื่อและรหัสไว้ในเครื่องนี้</label>
+      </div>
+
+      <div class="card" data-q="office">
+        <label class="q" for="office">การไฟฟ้า<span class="star" aria-hidden="true">*</span></label>
+        <select class="field" id="office" required><option value="">เลือก</option></select>
+        <div class="err">กรุณาเลือกการไฟฟ้า</div>
+      </div>
+
+      <div class="card" data-q="result" role="radiogroup" aria-labelledby="resQ">
+        <span class="q" id="resQ">OCA แล้วพบสาเหตุหรือไม่<span class="star" aria-hidden="true">*</span></span>
+        <label class="radio"><input type="radio" name="result" value="มีสาเหตุ OCA"> มีสาเหตุ OCA</label>
+        <label class="radio"><input type="radio" name="result" value="ไม่มีสาเหตุ OCA"> ไม่มีสาเหตุ OCA</label>
+        <div class="err">กรุณาเลือกผลการ OCA</div>
+      </div>
+
+      <div class="card" data-q="cause">
+        <label class="q" for="cause">สาเหตุที่ทำให้อุปกรณ์ทำงาน</label>
+        <p class="hint" id="causeHint">บอกสิ่งที่พบ ตำแหน่ง และเฟส เช่น “ช็อตนก หม้อแปลงเฉพาะราย … เฟส A”</p>
+        <textarea class="field" id="cause" placeholder="คำตอบของคุณ"></textarea>
+        <div class="err">กรุณาระบุสาเหตุที่พบ</div>
+      </div>
+
+      <div class="card" data-q="photos">
+        <span class="q" id="photoQ">รูปภาพสาเหตุที่ทำให้อุปกรณ์ทำงาน<span class="star" aria-hidden="true">*</span></span>
+        <p class="hint">แนบได้สูงสุด 5 รูป ระบบย่อขนาดให้อัตโนมัติก่อนส่ง</p>
+        <label class="upload">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          เพิ่มรูปภาพ
+          <input type="file" id="photos" accept="image/*" multiple aria-labelledby="photoQ">
+        </label>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="err">กรุณาแนบรูปภาพอย่างน้อย 1 รูป</div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="primary" id="send">ส่ง</button>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <!-- done -->
+  <section class="view" id="v4" hidden>
+    <div class="card done">
+      <div class="tick" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h2 tabindex="-1" id="doneH">ส่งข้อมูลแล้ว</h2>
+      <p id="doneText"></p>
+      <div class="row">
+        <button type="button" class="primary" id="nextBtn">ลงข้อมูลเบรกเกอร์ถัดไป</button>
+        <button type="button" class="secondary" id="homeBtn">เปลี่ยนจุดรวมงาน</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</main>
+
+<script>
+(function () {
+  /* ---------- settings ---------- */
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzuf0rEUrxVsijO9Umz-_CUgkg5ZFzX53-Fk6yCb50tFRU6F1O4SS3N0MQKQhDDEtYY/exec';           // Apps Script /exec (ตัวรับข้อมูล)
+  var SHEET_ID = '1qRmNp-n5Gj6PPbqmVWdA_poPuSiyyUkiMvz7Thc4BdY';        // ชีต Show Stat
+  var MAX_PHOTOS = 5;
+  var PERSON_KEY = 'ocaSite_person_v1', WC_KEY = 'ocaSite_wc_v1', CACHE_KEY = 'ocaSite_cache_v1', SENT_KEY = 'ocaSite_sent_v1';
+
+  var events = [], offices = {}, guessIdx = {}, sent = {}, wc = '', current = null, photos = [], step = 1;
+  var range = { mode: 'all', from: null, to: null };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function recall(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function th(n) { return Number(n).toLocaleString('th-TH'); }
+  function nDate(s) { var m = String(s || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); return m ? (+m[1]) + '/' + (+m[2]) + '/' + m[3] : String(s || '').trim(); }
+  function nTime(s) { var m = String(s || '').trim().match(/^(\d{1,2})[:.](\d{2})/); return m ? (+m[1]) + ':' + m[2] : String(s || '').trim(); }
+  function toDay(s) {
+    var m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m) return null;
+    var y = +m[3]; if (y > 2400) y -= 543; return new Date(y, +m[2] - 1, +m[1]);
+  }
+  function sortKey(e) { var d = toDay(e.date), t = String(e.time).match(/^(\d{1,2})[:.](\d{2})/); return (d ? d.getTime() : 0) + (t ? (+t[1] * 60 + +t[2]) * 60000 : 0); }
+  function norm(s) { return String(s || '').replace(/[\s"'.]/g, ''); }
+
+  /* ---------- Google Sheets (same way the report page reads it) ---------- */
+  function gviz(sheet, tq) {
+    return new Promise(function (resolve, reject) {
+      var cb = 'gv_' + Math.random().toString(36).slice(2), s = document.createElement('script'), done = false;
+      var timer = setTimeout(function () { finish(); reject(new Error('หมดเวลาเชื่อมต่อ Google Sheets')); }, 20000);
+      function finish() { done = true; clearTimeout(timer); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); }
+      window[cb] = function (resp) {
+        if (done) return; finish();
+        if (!resp || !resp.table) { reject(new Error('อ่านข้อมูลจากชีตไม่ได้')); return; }
+        var cols = resp.table.cols.map(function (c, i) { return (c.label || '').trim() || ('col' + i); });
+        var rows = (resp.table.rows || []).map(function (r) {
+          return cols.map(function (_, i) { var c = r.c && r.c[i]; return c ? String(c.f != null ? c.f : (c.v != null ? c.v : '')).trim() : ''; });
+        });
+        resolve({ cols: cols, rows: rows });
+      };
+      s.onerror = function () { if (!done) { finish(); reject(new Error('เชื่อมต่อ Google Sheets ไม่ได้')); } };
+      s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?sheet=' + encodeURIComponent(sheet) +
+        '&headers=1' + (tq ? '&tq=' + encodeURIComponent(tq) : '') + '&tqx=out:json;responseHandler:' + cb;
+      document.head.appendChild(s);
+    });
+  }
+  function col(cols, name) {
+    var n = norm(name), i;
+    for (i = 0; i < cols.length; i++) if (norm(cols[i]) === n) return i;
+    for (i = 0; i < cols.length; i++) if (norm(cols[i]).indexOf(n) === 0) return i;
+    return -1;
+  }
+
+  function parseOca(t) {
+    var c = { date: col(t.cols, 'วันที่'), time: col(t.cols, 'เวลา'), code: col(t.cols, 'รหัสอุปกรณ์'), op: col(t.cols, 'การทำงาน'),
+      relay: col(t.cols, 'รีเลย์'), phase: col(t.cols, 'เฟส'), dist: col(t.cols, 'ระยะทาง'), cause: col(t.cols, 'สาเหตุ'),
+      wc: col(t.cols, 'กฟฟ.จุดรวมงาน'), calc: col(t.cols, 'คิด OCA') };
+    if (c.date < 0 || c.code < 0 || c.wc < 0 || c.calc < 0) throw new Error('แท็บ OCA มีคอลัมน์ไม่ครบ');
+    var at = function (r, i) { return i < 0 ? '' : r[i]; };
+    return t.rows.filter(function (r) {
+      if (!r[c.date] || !r[c.code]) return false;
+      var k = r[c.calc]; return !k || k.indexOf('ยัง') >= 0;
+    }).map(function (r) {
+      return { key: nDate(r[c.date]) + '|' + nTime(at(r, c.time)) + '|' + r[c.code].toUpperCase(),
+        date: r[c.date], time: at(r, c.time), code: r[c.code], op: at(r, c.op), relay: at(r, c.relay),
+        phase: at(r, c.phase), dist: at(r, c.dist), cause: at(r, c.cause), workcenter: r[c.wc] };
+    });
+  }
+  function parseOffices(t) {
+    var map = {};
+    t.rows.concat([t.cols]).forEach(function (r) {
+      var w = (r[1] || '').trim(), o = (r[2] || '').trim();
+      if (!w || !o || /จุดรวมงาน|รับผิดชอบ/.test(w + o)) return;
+      (map[w] = map[w] || []); if (map[w].indexOf(o) < 0) map[w].push(o);
+    });
+    return map;
+  }
+
+  /* ---------- load: cached copy first, then fresh data ---------- */
+  function applyData(ev, off) {
+    events = ev.sort(function (a, b) { return sortKey(b) - sortKey(a); });
+    offices = off || {};
+    renderAll();
+  }
+  function renderAll() {
+    renderWorkcenters();
+    if (step === 2) renderEvents();
+  }
+  function visible() {
+    return events.filter(function (e) { return !sent[e.key] && inRange(e); });
+  }
+  function inRange(e) {
+    if (range.mode === 'all') return true;
+    var d = toDay(e.date); if (!d) return false;
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    if (range.mode === '7') return d >= new Date(today.getTime() - 6 * 864e5);
+    if (range.mode === '30') return d >= new Date(today.getTime() - 29 * 864e5);
+    if (range.mode === 'month') return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth();
+    if (range.mode === 'custom') {
+      if (range.from && d < range.from) return false;
+      if (range.to && d > range.to) return false;
+      return true;
+    }
+    return true;
+  }
+
+  function load() {
+    $('v1sub').textContent = events.length ? 'กำลังอัปเดตรายการ…' : 'กำลังโหลดรายการ…';
+    var ocaP = gviz('OCA'), offP = gviz('Response');
+    Promise.all([ocaP, offP]).then(function (res) {
+      var ev = parseOca(res[0]), off = parseOffices(res[1]);
+      applyData(ev, off);
+      store(CACHE_KEY, JSON.stringify({ at: Date.now(), events: ev, offices: off }));
+      $('foot').textContent = 'ข้อมูลจากชีต Show Stat · อัปเดตเมื่อ ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+    }).catch(function (err) {
+      if (!events.length) fail('โหลดรายการไม่สำเร็จ: ' + err.message);
+      else $('v1sub').textContent = 'อัปเดตไม่สำเร็จ แสดงรายการล่าสุดที่เคยโหลดไว้';
+    });
+    // which events already have an answer (from the response sheet, via Apps Script)
+    fetch(API_URL + '?action=sent').then(function (r) { return r.json(); }).then(function (res) {
+      if (!res || !res.ok) return;
+      sent = {}; res.keys.forEach(function (k) { sent[k] = true; });
+      store(SENT_KEY, JSON.stringify(res.keys));
+      renderAll();
+    }).catch(function () {});
+    // which office was responsible for each event (only to pre-select the dropdown)
+    gviz('ไฟขัดข้อง', 'select B, C, E, W').then(function (t) {
+      var d = col(t.cols, 'วันที่'), tm = col(t.cols, 'เวลา'), c = col(t.cols, 'รหัสอุปกรณ์'), o = col(t.cols, 'กฟฟ.ที่รับผิดชอบ');
+      if (d < 0 || tm < 0 || c < 0 || o < 0) return;
+      t.rows.forEach(function (r) { if (r[c] && r[o]) guessIdx[nDate(r[d]) + '|' + nTime(r[tm]) + '|' + r[c].toUpperCase()] = r[o]; });
+    }).catch(function () {});
+  }
+  function fail(msg) { clear($('wcList')); $('wcList').appendChild(el('div', 'alert', msg)); $('v1sub').textContent = ''; }
+
+  /* ---------- navigation (phone back button works too) ---------- */
+  function show(n, push) {
+    step = n;
+    ['v1', 'v2', 'v3', 'v4'].forEach(function (id, i) { $(id).hidden = (i + 1) !== n; });
+    var s = Math.min(n, 3);
+    ['st1', 'st2', 'st3'].forEach(function (id, i) {
+      var li = $(id);
+      if (i + 1 === s && n !== 4) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      li.classList.toggle('done', i + 1 < s || n === 4);
+    });
+    $('datebar').hidden = n > 2;
+    $('backTop').hidden = n === 1;
+    if (push) try { history.pushState({ step: n, wc: wc }, ''); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  function goBack() {
+    if (step === 4) { renderEvents(); show(2, false); try { history.replaceState({ step: 2, wc: wc }, ''); } catch (e) {} return; }
+    if (history.state && history.state.step > 1) history.back();
+    else show(Math.max(1, step - 1), false);
+  }
+  window.addEventListener('popstate', function (e) {
+    var st = (e.state && e.state.step) || 1;
+    if (st >= 3 && !current) st = 2;
+    if (st === 2 && e.state && e.state.wc) wc = e.state.wc;
+    if (st === 2) renderEvents();
+    show(st > 3 ? 2 : st, false);
+  });
+
+  /* ---------- step 1 ---------- */
+  function renderWorkcenters() {
+    var box = $('wcList'); clear(box);
+    var list = visible(), counts = {};
+    list.forEach(function (e) { if (e.workcenter) counts[e.workcenter] = (counts[e.workcenter] || 0) + 1; });
+    var names = Object.keys(counts).sort(function (a, b) {
+      var pa = a.indexOf('กฟจ.') === 0 ? 0 : 1, pb = b.indexOf('กฟจ.') === 0 ? 0 : 1;
+      return pa - pb || a.localeCompare(b, 'th');
+    });
+    $('v1sub').textContent = names.length
+      ? 'ค้าง ' + th(list.length) + ' เหตุการณ์ใน ' + names.length + ' จุดรวมงาน' + (range.mode === 'all' ? '' : ' (ตามช่วงวันที่ที่เลือก)')
+      : (events.length ? 'ไม่มีเหตุการณ์ค้างในช่วงวันที่นี้' : 'ไม่มีเหตุการณ์ค้าง');
+    if (!names.length) { box.appendChild(el('div', 'card empty', events.length ? 'ลองเลือกช่วงวันที่ให้กว้างขึ้น' : 'ทุกเหตุการณ์ลงผล OCA ครบแล้ว')); return; }
+    var grid = el('div', 'wc-grid'), mine = recall(WC_KEY);
+    names.forEach(function (n) {
+      var b = el('button', 'wc'); b.type = 'button';
+      b.appendChild(el('b', null, n));
+      var c = el('span', 'n'); c.appendChild(document.createTextNode(th(counts[n]))); c.appendChild(el('small', null, 'ค้าง')); b.appendChild(c);
+      b.setAttribute('aria-label', n + ' ค้าง ' + counts[n] + ' เหตุการณ์');
+      b.addEventListener('click', function () { wc = n; store(WC_KEY, n); $('q').value = ''; renderEvents(); show(2, true); });
+      if (n === mine) grid.insertBefore(b, grid.firstChild); else grid.appendChild(b);
+    });
+    box.appendChild(grid);
+  }
+
+  /* ---------- step 2 ---------- */
+  function renderEvents() {
+    var list = visible().filter(function (e) { return e.workcenter === wc; });
+    var q = $('q').value.trim().toUpperCase();
+    var shown = q ? list.filter(function (e) { return e.code.toUpperCase().indexOf(q) >= 0; }) : list;
+    $('h2t').textContent = wc;
+    $('v2sub').textContent = 'เบรกเกอร์ที่ยังไม่ได้ดำเนินการ ' + th(list.length) + ' เหตุการณ์ · ล่าสุดอยู่บนสุด';
+    var box = $('evList'); clear(box);
+    if (!shown.length) { box.appendChild(el('div', 'card empty', list.length ? 'ไม่พบรหัสเบรกเกอร์ที่ค้นหา' : 'ไม่มีเหตุการณ์ค้างในช่วงวันที่นี้')); return; }
+    shown.forEach(function (e) {
+      var b = el('button', 'ev'); b.type = 'button';
+      b.appendChild(el('span', 'code', e.code));
+      var go = el('span', 'go', 'ลงข้อมูล'); go.setAttribute('aria-hidden', 'true'); b.appendChild(go);
+      b.appendChild(el('span', 'when', e.date + ' เวลา ' + e.time + ' น.'));
+      var meta = el('span', 'meta');
+      if (e.op) meta.appendChild(el('span', 'pill ' + (/T\/L/i.test(e.op) ? 'tl' : 'tr'), e.op));
+      if (e.relay) meta.appendChild(el('span', null, e.relay));
+      if (e.phase) meta.appendChild(el('span', null, 'เฟส ' + e.phase));
+      if (e.dist) meta.appendChild(el('span', null, 'ระยะ ' + e.dist + ' กม.'));
+      b.appendChild(meta);
+      if (e.cause) b.appendChild(el('span', 'cause', e.cause));
+      b.setAttribute('aria-label', 'ลงข้อมูล ' + e.code + ' วันที่ ' + e.date + ' เวลา ' + e.time);
+      b.addEventListener('click', function () { openForm(e); });
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- step 3 ---------- */
+  function openForm(e) {
+    current = e;
+    $('h3t').textContent = e.code;
+    var s = $('sum'); clear(s);
+    [['วัน/เดือน/ปี ที่อุปกรณ์ทำงาน', e.date], ['เวลา ที่อุปกรณ์ทำงาน', e.time], ['จุดรวมงาน', e.workcenter], ['การทำงาน', e.op]]
+      .forEach(function (p) { if (!p[1]) return; var d = el('div'); d.appendChild(el('span', null, p[0])); d.appendChild(el('b', null, p[1])); s.appendChild(d); });
+    if (e.cause) { var d = el('div', 'wide'); d.appendChild(el('span', null, 'สาเหตุที่บันทึกไว้ในรายงานเหตุการณ์')); d.appendChild(el('b', null, e.cause)); s.appendChild(d); }
+
+    var sel = $('office'); while (sel.options.length > 1) sel.remove(1);
+    var offs = (offices[e.workcenter] || []).slice(), guess = guessIdx[e.key] || '';
+    if (guess && offs.indexOf(guess) < 0) offs.push(guess);
+    offs.forEach(function (o) { var op = el('option', null, o); op.value = o; sel.appendChild(op); });
+    sel.value = guess || (offs.length === 1 ? offs[0] : '');
+
+    document.querySelectorAll('input[name="result"]').forEach(function (r) { r.checked = false; });
+    $('cause').value = ''; photos.forEach(function (p) { URL.revokeObjectURL(p.url); }); photos = []; renderThumbs();
+    document.querySelectorAll('#f .card.invalid').forEach(function (c) { c.classList.remove('invalid'); });
+    $('status').textContent = ''; $('status').className = 'status';
+    try { var me = JSON.parse(recall(PERSON_KEY) || 'null'); if (me) { $('name').value = me.name || ''; $('empId').value = me.empId || ''; } } catch (x) {}
+    show(3, true);
+    $('h3t').setAttribute('tabindex', '-1'); $('h3t').focus();
+  }
+  function invalid(q, bad) {
+    var c = document.querySelector('#f [data-q="' + q + '"]'); if (c) c.classList.toggle('invalid', !!bad);
+    if (!bad && !document.querySelector('#f .card.invalid') && /err-text/.test($('status').className)) { $('status').textContent = ''; $('status').className = 'status'; }
+    return !bad;
+  }
+  function renderThumbs() {
+    var box = $('thumbs'); clear(box);
+    photos.forEach(function (p, i) {
+      var d = el('div', 'thumb'); var img = el('img'); img.src = p.url; img.alt = 'รูปที่ ' + (i + 1);
+      var x = el('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', 'ลบรูปที่ ' + (i + 1));
+      x.addEventListener('click', function () { URL.revokeObjectURL(p.url); photos.splice(i, 1); renderThumbs(); });
+      d.appendChild(img); d.appendChild(x); box.appendChild(d);
+    });
+  }
+  function shrink(file) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(function (b) { resolve(b || file); }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+  }
+  function toB64(blob) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader(); fr.onload = function () { resolve(String(fr.result).split(',')[1] || ''); }; fr.onerror = reject; fr.readAsDataURL(blob);
+    });
+  }
+
+  function submit(ev) {
+    ev.preventDefault();
+    var name = $('name').value.trim().replace(/\s+/g, ' '), empId = $('empId').value.trim(), office = $('office').value;
+    var r = document.querySelector('input[name="result"]:checked'), result = r ? r.value : '', cause = $('cause').value.trim();
+    var ok = true;
+    ok = invalid('name', !name) && ok;
+    ok = invalid('empId', !/^\d{5,8}$/.test(empId)) && ok;
+    ok = invalid('office', !office) && ok;
+    ok = invalid('result', !result) && ok;
+    ok = invalid('cause', result === 'มีสาเหตุ OCA' && !cause) && ok;
+    ok = invalid('photos', !photos.length) && ok;
+    var st = $('status');
+    if (!ok) {
+      st.className = 'status err-text'; st.textContent = 'กรอกข้อมูลที่จำเป็นให้ครบก่อนกดส่ง';
+      var first = document.querySelector('#f .card.invalid');
+      if (first) { first.scrollIntoView({ block: 'center' }); var i = first.querySelector('input, select, textarea'); if (i) i.focus(); }
+      return;
+    }
+    store(PERSON_KEY, $('remember').checked ? JSON.stringify({ name: name, empId: empId }) : null);
+    var btn = $('send'); btn.disabled = true; btn.textContent = 'กำลังส่ง…';
+    st.className = 'status'; st.textContent = 'กำลังอัปโหลดรูปและบันทึกข้อมูล…';
+    var ev0 = current;
+    Promise.all(photos.map(function (p, i) {
+      return toB64(p.blob).then(function (b64) { return { name: ev0.code + '_' + (i + 1) + '.jpg', type: p.blob.type || 'image/jpeg', data: b64 }; });
+    })).then(function (ph) {
+      var payload = { name: name, empId: empId, office: office, workcenter: ev0.workcenter, date: ev0.date, time: ev0.time, code: ev0.code, result: result, cause: cause, photos: ph };
+      // text/plain = "simple" request: Apps Script needs no CORS preflight
+      return fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) }).then(function (x) { return x.json(); });
+    }).then(function (res) {
+      if (!res || !res.ok) throw new Error((res && res.error) || 'ส่งไม่สำเร็จ');
+      sent[ev0.key] = true;
+      $('doneText').textContent = 'บันทึกผล OCA ของ ' + ev0.code + ' (' + ev0.date + ' ' + ev0.time + ' น.) แล้ว';
+      var left = visible().filter(function (e) { return e.workcenter === wc; }).length;
+      $('nextBtn').hidden = !left;
+      $('nextBtn').textContent = 'ลงข้อมูลเบรกเกอร์ถัดไป (เหลือ ' + th(left) + ')';
+      renderWorkcenters();
+      current = null;
+      show(4, false); try { history.replaceState({ step: 2, wc: wc }, ''); } catch (e) {}
+      $('doneH').focus();
+    }).catch(function (err) {
+      st.className = 'status err-text';
+      var m = err && err.message;
+      st.textContent = 'ส่งไม่สำเร็จ: ' + (m && !/Failed to fetch|NetworkError|JSON|Unexpected token|Load failed/i.test(m) ? m : 'ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง') + ' (ข้อมูลที่กรอกยังอยู่)';
+    }).then(function () { btn.disabled = false; btn.textContent = 'ส่ง'; });
+  }
+
+  /* ---------- date filter ---------- */
+  function setRange(mode) {
+    range.mode = mode;
+    document.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.range === mode ? 'true' : 'false'); });
+    $('range').hidden = mode !== 'custom';
+    renderAll();
+  }
+  function readCustom() {
+    var f = $('dFrom').value, t = $('dTo').value;
+    range.from = f ? new Date(f + 'T00:00:00') : null;
+    range.to = t ? new Date(t + 'T00:00:00') : null;
+    renderAll();
+  }
+
+  /* ---------- wiring ---------- */
+  $('reload1').addEventListener('click', load);
+  $('backTop').addEventListener('click', goBack);
+  $('back1').addEventListener('click', goBack);
+  $('back2').addEventListener('click', goBack);
+  $('homeBtn').addEventListener('click', function () { show(1, false); try { history.replaceState({ step: 1 }, ''); } catch (e) {} });
+  $('nextBtn').addEventListener('click', function () { renderEvents(); show(2, false); });
+  document.querySelectorAll('.chip').forEach(function (c) { c.addEventListener('click', function () { setRange(c.dataset.range); }); });
+  $('dFrom').addEventListener('change', readCustom); $('dTo').addEventListener('change', readCustom);
+  var t; $('q').addEventListener('input', function () { clearTimeout(t); t = setTimeout(renderEvents, 150); });
+  $('f').addEventListener('submit', submit);
+  ['name', 'empId', 'cause'].forEach(function (id) { $(id).addEventListener('input', function () { invalid($(id).closest('.card').dataset.q, false); }); });
+  $('office').addEventListener('change', function () { invalid('office', false); });
+  document.querySelectorAll('input[name="result"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      invalid('result', false);
+      $('causeHint').textContent = r.value === 'มีสาเหตุ OCA'
+        ? 'จำเป็นเมื่อพบสาเหตุ: บอกสิ่งที่พบ ตำแหน่ง และเฟส เช่น “ช็อตนก หม้อแปลงเฉพาะราย … เฟส A”'
+        : 'ถ้าไม่พบสาเหตุ บอกสิ่งที่ตรวจแล้วได้ เช่น “ตรวจเคลียร์ไลน์แล้วไม่พบสาเหตุ”';
+    });
+  });
+  $('photos').addEventListener('change', function (e) {
+    var files = Array.prototype.slice.call(e.target.files); e.target.value = '';
+    var chain = Promise.resolve();
+    files.forEach(function (f) {
+      chain = chain.then(function () {
+        if (photos.length >= MAX_PHOTOS) return;
+        return shrink(f).then(function (b) { photos.push({ blob: b, url: URL.createObjectURL(b) }); });
+      });
+    });
+    chain.then(function () {
+      renderThumbs(); if (photos.length) invalid('photos', false);
+      if (files.length && photos.length >= MAX_PHOTOS) { $('status').className = 'status'; $('status').textContent = 'แนบได้สูงสุด ' + MAX_PHOTOS + ' รูป'; }
+    });
+  });
+
+  /* ---------- start: show the last list instantly, then refresh ---------- */
+  try { history.replaceState({ step: 1 }, ''); } catch (e) {}
+  show(1, false);
+  try {
+    var cached = JSON.parse(recall(CACHE_KEY) || 'null');
+    var cs = JSON.parse(recall(SENT_KEY) || '[]'); cs.forEach(function (k) { sent[k] = true; });
+    if (cached && cached.events) applyData(cached.events, cached.offices);
+  } catch (e) {}
+  load();
+})();
+</script>
+</body>
+</html>
