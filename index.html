@@ -358,10 +358,10 @@
               <div class="err">กรุณาเลือกผลการ OCA</div>
             </div>
             <div class="card" data-q="cause">
-              <label class="q" for="cause">สาเหตุที่ทำให้อุปกรณ์ทำงาน</label>
+              <label class="q" for="cause">สาเหตุที่ทำให้อุปกรณ์ทำงาน<span class="star" aria-hidden="true">*</span></label>
               <p class="hint" id="causeHint">บอกสิ่งที่พบ ตำแหน่ง และเฟส เช่น “ช็อตนก หม้อแปลงเฉพาะราย … เฟส A”</p>
-              <textarea class="field" id="cause" placeholder="พิมพ์รายละเอียด"></textarea>
-              <div class="err">กรุณาระบุสาเหตุที่พบ</div>
+              <textarea class="field" id="cause" placeholder="พิมพ์รายละเอียด" required></textarea>
+              <div class="err">กรุณาระบุสาเหตุ หรือสิ่งที่ตรวจแล้ว</div>
             </div>
           </div>
         </div>
@@ -687,7 +687,7 @@
     ok = invalid('empId', !/^\d{5,8}$/.test(empId)) && ok;
     ok = invalid('office', !office) && ok;
     ok = invalid('result', !result) && ok;
-    ok = invalid('cause', result === 'มีสาเหตุ OCA' && !cause) && ok;
+    ok = invalid('cause', !cause) && ok;
     ok = invalid('photos', !photos.length) && ok;
     var st = $('status');
     if (!ok) {
@@ -755,7 +755,7 @@
     r.addEventListener('change', function () {
       invalid('result', false);
       $('causeHint').textContent = r.value === 'มีสาเหตุ OCA'
-        ? 'จำเป็นเมื่อพบสาเหตุ: บอกสิ่งที่พบ ตำแหน่ง และเฟส เช่น “ช็อตนก หม้อแปลงเฉพาะราย … เฟส A”'
+        ? 'บอกสิ่งที่พบ ตำแหน่ง และเฟส เช่น “ช็อตนก หม้อแปลงเฉพาะราย … เฟส A”'
         : 'ถ้าไม่พบสาเหตุ บอกสิ่งที่ตรวจแล้วได้ เช่น “ตรวจเคลียร์ไลน์แล้วไม่พบสาเหตุ”';
     });
   });
