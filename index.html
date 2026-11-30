@@ -293,8 +293,10 @@
 <script>
 (function () {
   /* ---------- settings ---------- */
-  var API_URL = 'https://script.google.com/macros/s/AKfycbzuf0rEUrxVsijO9Umz-_CUgkg5ZFzX53-Fk6yCb50tFRU6F1O4SS3N0MQKQhDDEtYY/exec';           // Apps Script /exec (ตัวรับข้อมูล)
-  var SHEET_ID = '1qRmNp-n5Gj6PPbqmVWdA_poPuSiyyUkiMvz7Thc4BdY';        // ชีต Show Stat
+  var API_URL = 'PASTE_NEW_APPS_SCRIPT_EXEC_URL_HERE';   // Apps Script /exec ตัวใหม่ (Code.gs) ที่บันทึกลงชีตปลายทาง 1kGvjNBl…
+  var SHEET_ID = '1qRmNp-n5Gj6PPbqmVWdA_poPuSiyyUkiMvz7Thc4BdY';        // ชีต Show Stat (รายชื่อ กฟฟ. + ไฟขัดข้อง)
+  var OCA_SHEET_ID = '1fQwyYJIoYMoefpI8aTytvswj6FtugBsVuS3MvBANt6c';    // ชีต OCA 2026-TEST (เหตุการณ์ที่ต้องลงผล)
+  var OCA_TAB = 'ทำกราฟ';                                                // แท็บที่มีคอลัมน์ กฟฟ.จุดรวมงาน + คิด OCA
   var MAX_PHOTOS = 5;
   var PERSON_KEY = 'ocaSite_person_v1', WC_KEY = 'ocaSite_wc_v1', CACHE_KEY = 'ocaSite_cache_v1', SENT_KEY = 'ocaSite_sent_v1';
 
@@ -317,7 +319,7 @@
   function norm(s) { return String(s || '').replace(/[\s"'.]/g, ''); }
 
   /* ---------- Google Sheets (same way the report page reads it) ---------- */
-  function gviz(sheet, tq) {
+  function gviz(sheet, tq, id) {
     return new Promise(function (resolve, reject) {
       var cb = 'gv_' + Math.random().toString(36).slice(2), s = document.createElement('script'), done = false;
       var timer = setTimeout(function () { finish(); reject(new Error('หมดเวลาเชื่อมต่อ Google Sheets')); }, 20000);
@@ -332,7 +334,7 @@
         resolve({ cols: cols, rows: rows });
       };
       s.onerror = function () { if (!done) { finish(); reject(new Error('เชื่อมต่อ Google Sheets ไม่ได้')); } };
-      s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?sheet=' + encodeURIComponent(sheet) +
+      s.src = 'https://docs.google.com/spreadsheets/d/' + (id || SHEET_ID) + '/gviz/tq?sheet=' + encodeURIComponent(sheet) +
         '&headers=1' + (tq ? '&tq=' + encodeURIComponent(tq) : '') + '&tqx=out:json;responseHandler:' + cb;
       document.head.appendChild(s);
     });
@@ -399,12 +401,12 @@
 
   function load() {
     $('v1sub').textContent = events.length ? 'กำลังอัปเดตรายการ…' : 'กำลังโหลดรายการ…';
-    var ocaP = gviz('OCA'), offP = gviz('Response');
+    var ocaP = gviz(OCA_TAB, null, OCA_SHEET_ID), offP = gviz('Response');
     Promise.all([ocaP, offP]).then(function (res) {
       var ev = parseOca(res[0]), off = parseOffices(res[1]);
       applyData(ev, off);
       store(CACHE_KEY, JSON.stringify({ at: Date.now(), events: ev, offices: off }));
-      $('foot').textContent = 'ข้อมูลจากชีต Show Stat · อัปเดตเมื่อ ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+      $('foot').textContent = 'ข้อมูลจากชีต OCA 2026-TEST · อัปเดตเมื่อ ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
     }).catch(function (err) {
       if (!events.length) fail('โหลดรายการไม่สำเร็จ: ' + err.message);
       else $('v1sub').textContent = 'อัปเดตไม่สำเร็จ แสดงรายการล่าสุดที่เคยโหลดไว้';
